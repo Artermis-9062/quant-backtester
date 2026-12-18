@@ -197,3 +197,17 @@ def test_equivalence_on_real_spy_buy_and_hold_and_a_moving_average_rule():
     ma = spy["Close"].rolling(50).mean()
     trend = (spy["Close"] > ma).astype(float)  # uses data up to the close of day t only
     equivalence(spy, trend)
+
+
+def test_equivalence_multi_asset_momentum_on_real_universe_train_period():
+    from quantlib.data import read_universe
+    from quantlib.research import rebalanced_weights
+
+    tick = [t for t in read_universe() if t != "SPY"]
+    data = {t: load_prices(t, "2010-01-01", "2024-12-31").loc[:"2018-12-31"] for t in tick}
+    px = pd.DataFrame({t: d["Close"] for t, d in data.items()})
+    w = rebalanced_weights(px)
+    vec = (1 + strategy_returns(w, px.pct_change(), lag=2)).cumprod()
+    eq = Backtester(DataHandler(data), SignalReplay(w), Portfolio(1.0), ExecutionHandler("next_close")).run()
+    eng = eq.loc[vec.index] / eq.iloc[1]
+    assert np.abs(eng.values / vec.values - 1).max() < 1e-9

@@ -1,1 +1,15 @@
-[]
+[
+  {
+    "strategy": "momentum",
+    "params": {
+      "lookback": 252,
+      "skip": 21,
+      "quantile": 0.2,
+      "lag": 2,
+      "costs": "gross"
+    },
+    "train_sharpe": 0.27,
+    "date": "2026-12-18",
+    "note": "primary spec, train 2010-2018, gross of costs"
+  }
+]

@@ -59,3 +59,18 @@ def test_load_uses_cache_without_network(clean, tmp_path):
     clean.to_csv(tmp_path / "AAA.csv")
     out = load_prices("AAA", "2020-01-01", "2020-03-01", cache_dir=tmp_path)
     assert len(out) == 50
+
+
+def test_load_panel_is_dates_by_tickers(tmp_path):
+    import numpy as np
+
+    from quantlib.data import load_panel
+
+    idx = pd.bdate_range("2020-01-01", periods=3)
+    for t, base in [("A", 10), ("B", 20)]:
+        pd.DataFrame(
+            {"Open": base, "High": base + 1, "Low": base - 1, "Close": [base, base + 1, base + 2], "Volume": 1}, index=idx
+        ).rename_axis("Date").to_csv(tmp_path / f"{t}.csv")
+    p = load_panel(["A", "B"], "2020-01-01", "2020-01-10", cache_dir=tmp_path)
+    assert list(p.columns) == ["A", "B"] and p.shape == (3, 2)
+    assert np.allclose(p["B"], [20, 21, 22])

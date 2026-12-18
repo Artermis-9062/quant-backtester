@@ -70,3 +70,15 @@ def verify_manifest(cache_dir="data"):
     cache = Path(cache_dir)
     manifest = json.loads((cache / "manifest.json").read_text())
     return all(_sha256(cache / f"{t}.csv") == h for t, h in manifest["files"].items())
+
+
+def load_panel(tickers, start, end, field="Close", cache_dir="data"):
+    """One DataFrame: dates x tickers for a single price field, on their common dates."""
+    cols = {t: load_prices(t, start, end, cache_dir)[field] for t in tickers}
+    return pd.DataFrame(cols).dropna()
+
+
+def read_universe(path="universe.txt"):
+    """Tickers from the committed universe file (blank lines and # comments ignored)."""
+    lines = Path(path).read_text().splitlines()
+    return [l.strip() for l in lines if l.strip() and not l.startswith("#")]
