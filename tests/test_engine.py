@@ -211,3 +211,53 @@ def test_equivalence_multi_asset_momentum_on_real_universe_train_period():
     eq = Backtester(DataHandler(data), SignalReplay(w), Portfolio(1.0), ExecutionHandler("next_close")).run()
     eng = eq.loc[vec.index] / eq.iloc[1]
     assert np.abs(eng.values / vec.values - 1).max() < 1e-9
+
+
+# ---------- D1 leftovers: a history-based strategy, determinism, end-to-end causality ----------
+
+from quantlib.engine import TrendStrategy  # noqa: E402
+
+
+def random_walk_frame(n=300, seed=11):
+    rng = np.random.default_rng(seed)
+    closes = 100 * np.cumprod(1 + rng.normal(0.0003, 0.012, n))
+    opens = closes * (1 + rng.normal(0, 0.003, n))
+    return make_data(opens, closes)
+
+
+def test_trend_strategy_matches_vectorized_rule_through_the_history_path():
+    d = random_walk_frame()
+    n = 20
+    w = (d["Close"] > d["Close"].rolling(n).mean()).astype(float)  # long when above its n-day mean
+    r = d["Close"].pct_change()
+    vec = (1 + strategy_returns(w, r, lag=2)).cumprod()
+    eq = Backtester(DataHandler({"A": d}), TrendStrategy(n), Portfolio(1.0), ExecutionHandler("next_close")).run()
+    assert np.abs((eq.loc[vec.index] / eq.iloc[1]).values / vec.values - 1).max() < 1e-9
+
+
+def test_two_identical_runs_are_bit_identical_including_costs_and_open_fills():
+    d = random_walk_frame()
+    def once():
+        return Backtester(
+            DataHandler({"A": d}), TrendStrategy(20), Portfolio(1.0),
+            ExecutionHandler("next_open", commission_bps=5, spread_bps=4),
+        ).run()
+    a, b = once(), once()
+    assert a.index.equals(b.index)
+    assert a.values.tobytes() == b.values.tobytes()  # exact bytes, not "close"
+
+
+def test_end_to_end_causality_mutating_future_bars_never_changes_past_equity():
+    d = random_walk_frame()
+    cut = 200
+    future = d.copy()
+    rng = np.random.default_rng(5)
+    factor = rng.uniform(0.85, 1.15, len(d) - cut)[:, None]  # one multiplier per day keeps each bar valid
+    future.iloc[cut:] = future.iloc[cut:].values * factor
+    for mode in ("next_close", "next_open"):
+        def run(frame):
+            return Backtester(DataHandler({"A": frame}), TrendStrategy(20), Portfolio(1.0),
+                              ExecutionHandler(mode, commission_bps=5)).run()
+        base, after = run(d), run(future)
+        assert base.iloc[:cut].values.tobytes() == after.iloc[:cut].values.tobytes()
+        assert base.iloc[cut:].values.tobytes() != after.iloc[cut:].values.tobytes()  # test has teeth

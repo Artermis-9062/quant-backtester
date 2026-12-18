@@ -69,6 +69,23 @@ class SignalReplay(Strategy):
         return Signal(bar.timestamp, row.to_dict())
 
 
+class TrendStrategy(Strategy):
+    """Fully invested in the first symbol while its close is above its `window`-day mean, else flat.
+
+    A deliberately simple strategy for test inputs: it reads data.history() (so it exercises the
+    DataHandler's no-future guarantee) and trades often enough to exercise costs and fills.
+    """
+
+    def __init__(self, window=20):
+        self.window = window
+
+    def on_bar(self, bar, data):
+        symbol = data.symbols[0]
+        closes = data.history(symbol)["Close"]
+        above = len(closes) >= self.window and closes.iloc[-1] > closes.iloc[-self.window :].mean()
+        return Signal(bar.timestamp, {symbol: 1.0 if above else 0.0})
+
+
 class Portfolio:
     """Cash and share counts. Marks to market, turns signals into orders, applies fills."""
 
