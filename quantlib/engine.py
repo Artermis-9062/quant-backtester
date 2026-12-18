@@ -28,13 +28,15 @@ class DataHandler:
         self.symbols = list(data)
         self._data = {s: df.loc[common, OHLC].copy() for s, df in data.items()}
         self.index = common
+        self._times = list(common)  # boxed once, not once per bar
+        self._arrays = {s: self._data[s].to_numpy(dtype=float) for s in self.symbols}
         self._i = -1
 
     def bars(self):
         """Generator yielding each Bar in date order; advances the visible history."""
         for self._i in range(len(self.index)):
-            ts = self.index[self._i]
-            yield Bar(ts, {s: self._data[s].iloc[self._i].to_dict() for s in self.symbols})
+            prices = {s: dict(zip(OHLC, self._arrays[s][self._i].tolist())) for s in self.symbols}
+            yield Bar(self._times[self._i], prices)
 
     def history(self, symbol):
         """OHLC rows up to and including the current bar, as a copy."""
@@ -57,16 +59,22 @@ class SignalReplay(Strategy):
     the same signal through the engine and through the vectorized code (the equivalence test)."""
 
     def __init__(self, weights):
-        self.weights = weights.to_frame("_") if isinstance(weights, pd.Series) else weights
+        frame = weights.to_frame("_") if isinstance(weights, pd.Series) else weights
         self._single = isinstance(weights, pd.Series)
+        values, cols = frame.to_numpy(dtype=float), list(frame.columns)
+        self._rows = {}  # timestamp -> {symbol: weight}, NaN entries dropped; built once, not per bar
+        for ts, row in zip(frame.index, values):
+            live = {c: float(v) for c, v in zip(cols, row) if v == v}
+            if live:
+                self._rows[ts] = live
 
     def on_bar(self, bar, data):
-        row = self.weights.loc[bar.timestamp].dropna()
-        if row.empty:
+        row = self._rows.get(bar.timestamp)
+        if row is None:
             return None
         if self._single:
-            return Signal(bar.timestamp, {data.symbols[0]: float(row.iloc[0])})
-        return Signal(bar.timestamp, row.to_dict())
+            return Signal(bar.timestamp, {data.symbols[0]: next(iter(row.values()))})
+        return Signal(bar.timestamp, dict(row))
 
 
 class TrendStrategy(Strategy):
