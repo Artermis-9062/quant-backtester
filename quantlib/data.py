@@ -40,7 +40,7 @@ def check_prices(df, max_abs_return=0.40, max_gap_days=5):
         problems.append("High below Open/Low/Close")
     if (df["Low"] > df[["Open", "High", "Close"]].min(axis=1) + 1e-9).any():
         problems.append("Low above Open/High/Close")
-    big = np.log(df["Close"]).diff().abs() > max_abs_return
+    big = np.log(df["Close"].where(df["Close"] > 0)).diff().abs() > max_abs_return
     if big.any():
         problems.append(f"{int(big.sum())} daily moves above {max_abs_return:.0%}")
     gaps = df.index.to_series().diff().dt.days
