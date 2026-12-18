@@ -11,5 +11,101 @@
     "train_sharpe": 0.27,
     "date": "2026-12-18",
     "note": "primary spec, train 2010-2018, gross of costs"
+  },
+  {
+    "strategy": "pairs-selection",
+    "params": {
+      "pair": "KO/PEP",
+      "coint_p": 0.695,
+      "half_life": 159.2,
+      "window": "2010-2014"
+    },
+    "train_sharpe": null,
+    "date": "2026-12-18",
+    "note": "rejected by pre-registered rule (p<0.05 and 2<=hl<=60)"
+  },
+  {
+    "strategy": "pairs-selection",
+    "params": {
+      "pair": "XOM/CVX",
+      "coint_p": 0.151,
+      "half_life": 54.9,
+      "window": "2010-2014"
+    },
+    "train_sharpe": null,
+    "date": "2026-12-18",
+    "note": "rejected by pre-registered rule (p<0.05 and 2<=hl<=60)"
+  },
+  {
+    "strategy": "pairs-selection",
+    "params": {
+      "pair": "V/MA",
+      "coint_p": 0.498,
+      "half_life": 67.3,
+      "window": "2010-2014"
+    },
+    "train_sharpe": null,
+    "date": "2026-12-18",
+    "note": "rejected by pre-registered rule (p<0.05 and 2<=hl<=60)"
+  },
+  {
+    "strategy": "pairs-selection",
+    "params": {
+      "pair": "HD/LOW",
+      "coint_p": 0.516,
+      "half_life": 100.6,
+      "window": "2010-2014"
+    },
+    "train_sharpe": null,
+    "date": "2026-12-18",
+    "note": "rejected by pre-registered rule (p<0.05 and 2<=hl<=60)"
+  },
+  {
+    "strategy": "pairs-selection",
+    "params": {
+      "pair": "JPM/BAC",
+      "coint_p": 0.802,
+      "half_life": 227.3,
+      "window": "2010-2014"
+    },
+    "train_sharpe": null,
+    "date": "2026-12-18",
+    "note": "rejected by pre-registered rule (p<0.05 and 2<=hl<=60)"
+  },
+  {
+    "strategy": "pairs-selection",
+    "params": {
+      "pair": "CAT/DE",
+      "coint_p": 0.322,
+      "half_life": 73.7,
+      "window": "2010-2014"
+    },
+    "train_sharpe": null,
+    "date": "2026-12-18",
+    "note": "rejected by pre-registered rule (p<0.05 and 2<=hl<=60)"
+  },
+  {
+    "strategy": "pairs-selection",
+    "params": {
+      "pair": "PG/CL",
+      "coint_p": 0.401,
+      "half_life": 68.4,
+      "window": "2010-2014"
+    },
+    "train_sharpe": null,
+    "date": "2026-12-18",
+    "note": "rejected by pre-registered rule (p<0.05 and 2<=hl<=60)"
+  },
+  {
+    "strategy": "pairs-selection",
+    "params": {
+      "pair": "WFC/C",
+      "coint_p": 0.92,
+      "half_life": 404.1,
+      "window": "2010-2014"
+    },
+    "train_sharpe": null,
+    "date": "2026-12-18",
+    "note": "rejected by pre-registered rule (p<0.05 and 2<=hl<=60)"
   }
 ]

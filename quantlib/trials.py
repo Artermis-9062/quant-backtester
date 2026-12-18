@@ -19,7 +19,7 @@ def log_trial(path, strategy, params, train_sharpe, note=""):
         {
             "strategy": strategy,
             "params": params,
-            "train_sharpe": float(train_sharpe),
+            "train_sharpe": None if train_sharpe is None else float(train_sharpe),
             "date": date.today().isoformat(),
             "note": note,
         }

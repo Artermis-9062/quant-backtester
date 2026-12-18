@@ -28,3 +28,8 @@ def test_numpy_floats_are_serialisable(tmp_path):
 
     log_trial(tmp_path / "t.json", "x", {"a": np.float64(1.5)}, np.float64(0.25))
     assert count_trials(tmp_path / "t.json") == 1
+
+
+def test_selection_trials_can_have_no_sharpe(tmp_path):
+    log_trial(tmp_path / "t.json", "pairs-selection", {"pair": "A/B", "coint_p": 0.4}, None)
+    assert count_trials(tmp_path / "t.json", "pairs-selection") == 1

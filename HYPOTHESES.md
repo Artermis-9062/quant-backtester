@@ -37,6 +37,9 @@ Written before the test period (2019-today) is ever touched. Design rule 7.
   exit 0.5, stop 4.0.
 - **Pair selection rule:** trade a pair only if the formation-window Engle-Granger p-value < 0.05
   AND half-life in [2, 60] days. (With 8 candidate pairs, ~0.4 are expected to pass by luck alone.)
+- **Selection outcome (formation window 2010-2014):** all 8 pairs REJECTED (coint p-values 0.15-0.92,
+  half-lives 55-404 days). No pair is traded under this rule. Logged as 8 `pairs-selection` trials.
+  The rule was not loosened after seeing this.
 - **Date this was frozen:** NOT YET FROZEN
 
 ## Template for each further strategy
