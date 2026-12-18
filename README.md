@@ -46,3 +46,6 @@ _Not yet produced — strategies land in Week 3-4._
 
 ## Limitations
 _To be filled in as the project progresses. See the plan's design rules above for what "honest" means here._
+
+## Track D (C++ core)
+See [`cpp/README.md`](cpp/README.md): C++20 port verified against `quantlib/engine.py`, then an order book.
