@@ -1,0 +1,37 @@
+# Your tasks (Python first, C++ later)
+
+You are on branch `track-d-practice`. The engine's core is blank (`quantlib/engine.py`); the tests
+already written are your spec. 25 tests are red now, and all of them fail with `NotImplementedError`.
+Your job: turn them green, in the order below. Each blank has a docstring with the purpose, the math,
+the steps and the traps. Read the docstring, then the test, then write the code.
+
+Run from the repo root (`quant-backtester/`):  `.venv/bin/python -m pytest -q <file> -k "<filter>"`
+
+| Task | Blank in `quantlib/engine.py` | Command | Tests |
+| --- | --- | --- | --- |
+| A1 | `Portfolio.equity`, `apply_fill` | `pytest tests/test_portfolio.py -k "equity_is_cash or fill_charges"` | 2 |
+| A2 | `Portfolio.orders_from_signal` | `pytest tests/test_portfolio.py -k "turns_signal"` | 1 |
+| A3 | `Portfolio.record`, `equity_curve`, `weights_history` | `pytest tests/test_portfolio.py -k "weights_after"` | 1 |
+| B1 | `ExecutionHandler.__init__`, `execute` (fill price + sizing, no costs yet) | `pytest tests/test_execution.py -k "fill_on or next_close_fills or sizing or no_fill or orders_in_one_bar"` | 6 |
+| B2 | `execute` again: commission, half-spread, whole shares | `pytest tests/test_execution.py -k "commission or spread or whole_shares"` | 3 |
+| C1 | `Backtester.run` (the event loop; do this last) | `pytest tests/test_backtester.py` | 6 |
+| Gate | nothing new: the full suite, incl. `tests/test_equivalence.py` | `pytest` | 101 total |
+
+## What the gate proves
+`tests/test_equivalence.py` runs your engine and the vectorized `strategy_returns(lag=2)` on the
+same signals (random walk, real SPY, 39-stock momentum) and demands the same equity curve to 1e-9.
+It also checks that two runs are bit-identical and that changing future prices never changes past
+equity (no lookahead). Passing it is the go/no-go gate from the plan: no strategy is trusted before it.
+
+## Rules of the game
+- Don't edit the tests to make them pass. If a test looks wrong, tell me; it is a spec bug, not a hint.
+- Stuck for more than ~20 minutes on one task? Ask me for a hint first.
+- A working reference solution exists on branch `track-d` (`git show track-d:quantlib/engine.py`).
+  Look at it only AFTER your version passes, and compare: where did we differ, and why?
+- Commit after each task (`git commit -am "A1: Portfolio.equity and apply_fill"`).
+
+## After the gate (not scaffolded yet)
+1. **Golden scenarios:** 5+ fixed inputs plus the equity curves your engine produces, saved as files.
+   The C++ port must reproduce them to 1e-9 relative.
+2. **C++ port** (`cpp/`): `qb::Portfolio` is done; next `qb::ExecutionHandler`, then pybind11.
+3. Order book (D4).
