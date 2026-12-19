@@ -107,7 +107,8 @@ class DataHandler:
 
 class Strategy:
     """Base class. on_bar() sees today's bar and the DataHandler (history up to today only) and
-    returns a Signal of target weights decided from the close of today, or None to do nothing."""
+    returns a Signal of target weights decided from the close of today, or None to do nothing.
+    """
 
     def on_bar(self, bar, data):
         raise NotImplementedError
@@ -116,7 +117,8 @@ class Strategy:
 class SignalReplay(Strategy):
     """Replays a precomputed weight series/frame, one row per bar. NaN means "no new signal".
     The caller is responsible for the row at t using only data up to the close of t. Used to run
-    the same signal through the engine and through the vectorized code (the equivalence test)."""
+    the same signal through the engine and through the vectorized code (the equivalence test).
+    """
 
     def __init__(self, weights):
         frame = weights.to_frame("_") if isinstance(weights, pd.Series) else weights
@@ -188,8 +190,11 @@ class Portfolio:
         p.equity({"A": 120.0, "B": 50.0})  ->  498.0 + 5 * 120.0 = 1098.0
         (B is in `prices` but not held, so it adds nothing.)
         """
-        
-        raise NotImplementedError("Task A1: Portfolio.equity")
+        total = self.cash
+        for symbol, number in self.shares.items():
+            total += prices[symbol] * number
+        return total
+        # raise NotImplementedError("Task A1: Portfolio.equity")
 
     def apply_fill(self, fill):
         """Update cash and share count after a trade (`fill` is a quantlib.events.Fill).
@@ -212,6 +217,10 @@ class Portfolio:
             Fill(ts, "B", quantity=-4.0, price=50.0,  commission=0.0)
                 -> cash 917.0,                         shares {"A": 3.0, "B": -4.0}   (B is a short)
         """
+
+        self.cash -= fill.quantity * fill.price + fill.commission
+        self.shares[fill.symbol] = self.shares.get(fill.symbol, 0) + fill.quantity
+        return
         raise NotImplementedError("Task A1: Portfolio.apply_fill")
 
     def orders_from_signal(self, signal):
@@ -230,6 +239,7 @@ class Portfolio:
                 [Order(timestamp=Timestamp('2020-01-02'), symbol='A', target_weight=0.5),
                  Order(timestamp=Timestamp('2020-01-02'), symbol='B', target_weight=-0.25)]
         """
+        
         raise NotImplementedError("Task A2: Portfolio.orders_from_signal")
 
     def record(self, timestamp, closes):
@@ -304,7 +314,8 @@ class ExecutionHandler:
         self, fill_on="next_close", commission_bps=0.0, spread_bps=0.0, fractional=True
     ):
         """Validate `fill_on` (raise ValueError for anything but the two modes above) and store the
-        settings. Also set self.field to the price column used for filling: "Close" or "Open"."""
+        settings. Also set self.field to the price column used for filling: "Close" or "Open".
+        """
         raise NotImplementedError("Task B1: ExecutionHandler.__init__")
 
     def execute(self, orders, bar, portfolio):
