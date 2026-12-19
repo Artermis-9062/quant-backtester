@@ -17,3 +17,6 @@ dependencies = [
 
 [tool.setuptools]
 packages = ["quantlib"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
