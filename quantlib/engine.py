@@ -1,4 +1,19 @@
-"""Event-driven engine: DataHandler, Strategy, Portfolio, ExecutionHandler, Backtester."""
+"""Event-driven engine: DataHandler, Strategy, Portfolio, ExecutionHandler, Backtester.
+
+What the variables look like (the event classes live in quantlib/events.py):
+
+  prices, closes   {"A": 120.0, "B": 50.0}              one price per symbol
+  Bar              Bar(timestamp=Timestamp('2020-01-02'),
+                       prices={'A': {'Open': 100.5, 'High': 102.0, 'Low': 99.0, 'Close': 101.0}, ...})
+                   bar.price("A", "Close") -> 101.0       (second argument defaults to "Close")
+  Signal           Signal(timestamp=..., target_weights={"A": 0.5, "B": -0.25})
+                   the strategy's wish: 50% of the account in A, minus 25% in B (short)
+  Order            Order(timestamp=..., symbol="A", target_weight=0.5)     "hold 50% of equity in A"
+  Fill             Fill(timestamp=..., symbol="A", quantity=5.0, price=100.1, commission=0.5)
+                   a completed trade; quantity > 0 buys, < 0 sells
+  portfolio.shares {"A": 5.0, "B": -4.0}                 shares held per symbol; negative = short
+  equity           one float: cash + the value of every position at the given prices
+"""
 
 import numpy as np
 import pandas as pd
@@ -35,6 +50,20 @@ class DataHandler:
                                restricted to the common dates}
                self.index   = the common dates
                self._i      = -1   (position of the current bar; -1 means "no bar delivered yet")
+
+        Example. Input (A has 4 days; B starts one day later, so it has 3):
+            data["A"]                Open   High    Low  Close      data["B"]               Open  High   Low  Close
+            2020-01-01   99.5  101.0   98.0  100.0      2020-01-02  50.25  51.0  49.5   50.5
+            2020-01-02  100.5  102.0   99.0  101.0      2020-01-03  50.75  51.5  50.0   51.0
+            2020-01-03  101.5  103.0  100.0  102.0      2020-01-06  51.25  52.0  50.5   51.5
+            2020-01-06  102.5  104.0  101.0  103.0
+        After DataHandler({"A": A, "B": B}):
+            self.symbols == ["A", "B"]
+            self.index   == the 3 common dates 2020-01-02, 2020-01-03, 2020-01-06
+                            (2020-01-01 is dropped: B has no price that day)
+            self._i      == -1
+        A frame with a negative Close, or a High below the Low, makes check_prices report a problem,
+        so DataHandler raises ValueError.
         """
         raise NotImplementedError("Task C1: DataHandler.__init__")
 
@@ -47,6 +76,12 @@ class DataHandler:
         A Bar is Bar(timestamp, prices) where prices is {symbol: {"Open": o, "High": h, "Low": l,
         "Close": c}} for that day, for every symbol, with plain Python floats.
         Hint: a `for self._i in range(...)` loop does the advancing for you.
+
+        Example (same A and B as in __init__). list(dh.bars()) has 3 bars; the first is
+            Bar(timestamp=Timestamp('2020-01-02'),
+                prices={'A': {'Open': 100.5, 'High': 102.0, 'Low': 99.0, 'Close': 101.0},
+                        'B': {'Open': 50.25, 'High': 51.0, 'Low': 49.5, 'Close': 50.5}})
+        and self._i is 0 while the first bar is current, 1 during the second, 2 during the third.
         """
         raise NotImplementedError("Task C2: DataHandler.bars")
 
@@ -59,6 +94,13 @@ class DataHandler:
         - Raise RuntimeError if no bar has been delivered yet (self._i < 0).
         - Return a COPY (.copy()), so a strategy that edits what it receives cannot corrupt the
           engine's data. Test: edit the result, then ask again; the data must be unchanged.
+
+        Example (same A as in __init__), when the second bar is current (self._i == 1):
+            dh.history("A")      Open   High    Low  Close
+            2020-01-02  100.5  102.0   99.0  101.0
+            2020-01-03  101.5  103.0  100.0  102.0
+        The 2020-01-06 row is NOT in it: that day has not happened yet. dh.history("B") has the same
+        two dates. Before the first bar (self._i == -1) it raises RuntimeError.
         """
         raise NotImplementedError("Task C3: DataHandler.history")
 
@@ -108,7 +150,10 @@ class TrendStrategy(Strategy):
     def on_bar(self, bar, data):
         symbol = data.symbols[0]
         closes = data.history(symbol)["Close"]
-        above = len(closes) >= self.window and closes.iloc[-1] > closes.iloc[-self.window :].mean()
+        above = (
+            len(closes) >= self.window
+            and closes.iloc[-1] > closes.iloc[-self.window :].mean()
+        )
         return Signal(bar.timestamp, {symbol: 1.0 if above else 0.0})
 
 
@@ -137,7 +182,13 @@ class Portfolio:
         Steps: start from self.cash, then add shares * price for each symbol you hold.
         Watch out: loop over the symbols you HOLD (self.shares), not over `prices`, which may contain
         symbols you never traded. A short position has negative shares, so it subtracts on its own.
+
+        Example. After buying 5 shares of A at 100 with a commission of 2, the portfolio has
+            p.cash == 498.0 and p.shares == {"A": 5.0}
+        p.equity({"A": 120.0, "B": 50.0})  ->  498.0 + 5 * 120.0 = 1098.0
+        (B is in `prices` but not held, so it adds nothing.)
         """
+        
         raise NotImplementedError("Task A1: Portfolio.equity")
 
     def apply_fill(self, fill):
@@ -152,6 +203,14 @@ class Portfolio:
         quantity > 0 is a buy, < 0 is a sell; commission is >= 0.
         Watch out: a symbol you have never held is not in self.shares yet. Selling more than you hold
         is allowed (that is a short position: negative shares, and the cash goes up).
+
+        Example. Start from Portfolio(1000.0): p.cash == 1000.0, p.shares == {}
+            Fill(ts, "A", quantity=5.0,  price=100.0, commission=2.0)
+                -> cash 498.0  (= 1000 - 5*100 - 2),   shares {"A": 5.0}
+            Fill(ts, "A", quantity=-2.0, price=110.0, commission=1.0)
+                -> cash 717.0  (= 498 + 2*110 - 1),    shares {"A": 3.0}
+            Fill(ts, "B", quantity=-4.0, price=50.0,  commission=0.0)
+                -> cash 917.0,                         shares {"A": 3.0, "B": -4.0}   (B is a short)
         """
         raise NotImplementedError("Task A1: Portfolio.apply_fill")
 
@@ -164,6 +223,12 @@ class Portfolio:
 
         Each Order takes the signal's timestamp, the symbol, and that symbol's target weight.
         Returns a list (empty if the signal has no symbols).
+
+        Example.
+            signal = Signal(timestamp=Timestamp('2020-01-02'), target_weights={"A": 0.5, "B": -0.25})
+            p.orders_from_signal(signal)  ->
+                [Order(timestamp=Timestamp('2020-01-02'), symbol='A', target_weight=0.5),
+                 Order(timestamp=Timestamp('2020-01-02'), symbol='B', target_weight=-0.25)]
         """
         raise NotImplementedError("Task A2: Portfolio.orders_from_signal")
 
@@ -177,6 +242,20 @@ class Portfolio:
 
         closes: dict symbol -> closing price. Store equity in self._equity[timestamp] and a dict
         {symbol: weight_i} for each symbol you hold in self._weights[timestamp].
+
+        Example. Portfolio(1000.0), nothing held yet:
+            record(2020-01-02, {"A": 100.0})
+                _equity  == {2020-01-02: 1000.0}
+                _weights == {2020-01-02: {}}                    (nothing held, so an empty dict)
+            then 5 shares of A are bought at 100 (cash is now 500), and
+            record(2020-01-03, {"A": 120.0}) adds
+                _equity[2020-01-03]  == 1100.0                  (500 cash + 5 * 120)
+                _weights[2020-01-03] == {"A": 0.5454...}        (600 / 1100: 54.5% of the account is in A)
+
+        Example (continuing the record example):
+            2020-01-02    1000.0
+            2020-01-03    1100.0
+            dtype: float64
         """
         raise NotImplementedError("Task A3: Portfolio.record")
 
@@ -190,6 +269,16 @@ class Portfolio:
 
         A symbol not held on a given day has no entry in that day's dict: those cells must be 0.0, not
         NaN. (pd.DataFrame.from_dict(..., orient="index") builds the table; .fillna fixes the gaps.)
+
+        Example (continuing the record example):
+                               A
+            2020-01-02  0.000000        <- A was not held that day: 0.0, not NaN
+            2020-01-03  0.545455
+
+        Example.
+            ExecutionHandler("next_close").field                      == "Close"
+            ExecutionHandler("next_open", commission_bps=5).field     == "Open"
+            ExecutionHandler("whenever")                              raises ValueError
         """
         raise NotImplementedError("Task A3: Portfolio.weights_history")
 
@@ -211,7 +300,9 @@ class ExecutionHandler:
     fractional:     True = any share count is allowed; False = whole shares only.
     """
 
-    def __init__(self, fill_on="next_close", commission_bps=0.0, spread_bps=0.0, fractional=True):
+    def __init__(
+        self, fill_on="next_close", commission_bps=0.0, spread_bps=0.0, fractional=True
+    ):
         """Validate `fill_on` (raise ValueError for anything but the two modes above) and store the
         settings. Also set self.field to the price column used for filling: "Close" or "Open"."""
         raise NotImplementedError("Task B1: ExecutionHandler.__init__")
@@ -235,6 +326,22 @@ class ExecutionHandler:
         Each Fill is Fill(bar.timestamp, symbol, quantity, fill_price, commission).
         Watch out: size with the plain `price`, not the spread-adjusted fill price; only the fill price
         carries the spread. Returns [] when there is nothing to trade.
+
+        Example. Today's bar for A has Open 98.0 and Close 100.0; the portfolio is 1000.0 in cash with
+        no shares; orders = [Order(ts, "A", target_weight=0.5)]:
+            ExecutionHandler("next_close").execute(orders, bar, portfolio)
+                equity 1000, wanted 0.5 * 1000 / 100 = 5.0 shares
+                -> [Fill(ts, "A", quantity=5.0, price=100.0, commission=0.0)]
+            ExecutionHandler("next_close", commission_bps=10, spread_bps=20).execute(...)
+                -> [Fill(ts, "A", quantity=5.0, price=100.1, commission=0.5)]
+                   price 100.1 = 100 * (1 + 20/20000),   commission 0.5 = 5 * 100 * 10/10000
+            ExecutionHandler("next_open").execute(...)        fills at the Open instead
+                -> [Fill(ts, "A", quantity=5.102..., price=98.0, commission=0.0)]   (0.5 * 1000 / 98)
+        Already holding 5 shares of A with 500 cash (equity at close 100 is 1000):
+            target_weight=1.0 -> wanted 10 shares - 5 held -> [Fill(ts, "A", quantity=5.0, ...)]
+            target_weight=0.5 -> wanted 5 shares - 5 held = 0 -> []   (already there: no Fill at all)
+            target_weight=0.0, spread_bps=20 -> a SELL: quantity=-5.0, price=99.9   (below 100: you sell at the bid)
+        fractional=False with target_weight=0.55 on 1000 cash at 100: 5.5 shares -> quantity=5.0
         """
         raise NotImplementedError("Task B1/B2: ExecutionHandler.execute")
 
@@ -243,7 +350,12 @@ class Backtester:
     """The event loop: replays history one bar at a time and wires the components together."""
 
     def __init__(self, data, strategy, portfolio, execution):  # given: do not change
-        self.data, self.strategy, self.portfolio, self.execution = data, strategy, portfolio, execution
+        self.data, self.strategy, self.portfolio, self.execution = (
+            data,
+            strategy,
+            portfolio,
+            execution,
+        )
         self.fills = []
 
     def run(self):
@@ -264,5 +376,19 @@ class Backtester:
         Why this order: step 1 uses yesterday's orders with today's prices; step 2 values the account
         AFTER today's trades; step 3 comes last, so a signal can never fill on the bar that created it.
         Swap steps 1 and 3 and you have built lookahead bias.
+
+        Example. 4 days with closes 100, 110, 121, 133.1; fill_on="next_close"; starting cash 1000;
+        the strategy only speaks on day 0 ("be 100% in A"):
+            day 0: pending is empty. record equity 1000.0.
+                   strategy returns a Signal -> pending = [Order(A, 1.0)]
+            day 1: execute pending at the close 110: one Fill, 1000/110 = 9.0909 shares.
+                   record equity 1000.0.  strategy returns None.
+            day 2: nothing pending. record equity 9.0909 * 121   = 1100.0
+            day 3: nothing pending. record equity 9.0909 * 133.1 = 1210.0
+            run() returns   2020-01-01    1000.0
+                            2020-01-02    1000.0
+                            2020-01-03    1100.0
+                            2020-01-06    1210.0
+        The position only starts earning on day 2: that is the lag rule, built into the order of the loop.
         """
         raise NotImplementedError("Task D1: Backtester.run")
