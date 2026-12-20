@@ -270,13 +270,20 @@ class Portfolio:
             2020-01-03    1100.0
             dtype: float64
         """
+        weights = {}
+        eq = self.equity(closes)
+        for symbol, number in self.shares.items():
+            weights[symbol] = number * closes[symbol] / eq
 
+        self._equity[timestamp] = eq
+        self._weights[timestamp] = weights
+        return
         raise NotImplementedError("Task A3: Portfolio.record")
 
     def equity_curve(self):
         """The recorded equity as a float pandas Series indexed by timestamp (a plain list of values
         over time; the metrics library turns it into returns, Sharpe, drawdown)."""
-        raise NotImplementedError("Task A3: Portfolio.equity_curve")
+        return pd.Series(self._equity, dtype=float)
 
     def weights_history(self):
         """Recorded weights as a DataFrame: one row per timestamp, one column per symbol.
@@ -288,13 +295,8 @@ class Portfolio:
                                A
             2020-01-02  0.000000        <- A was not held that day: 0.0, not NaN
             2020-01-03  0.545455
-
-        Example.
-            ExecutionHandler("next_close").field                      == "Close"
-            ExecutionHandler("next_open", commission_bps=5).field     == "Open"
-            ExecutionHandler("whenever")                              raises ValueError
         """
-        raise NotImplementedError("Task A3: Portfolio.weights_history")
+        return pd.DataFrame.from_dict(self._weights, orient="index", dtype=float).fillna(0.0)
 
 
 class ExecutionHandler:
@@ -320,6 +322,7 @@ class ExecutionHandler:
         """Validate `fill_on` (raise ValueError for anything but the two modes above) and store the
         settings. Also set self.field to the price column used for filling: "Close" or "Open".
         """
+        
         raise NotImplementedError("Task B1: ExecutionHandler.__init__")
 
     def execute(self, orders, bar, portfolio):
