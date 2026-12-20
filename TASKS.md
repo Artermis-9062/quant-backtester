@@ -11,8 +11,8 @@ Run from the repo root (`quant-backtester/`):  `.venv/bin/python -m pytest -q <f
 | Task | Status | Blank in `quantlib/engine.py` | Command | Tests |
 | --- | --- | --- | --- | --- |
 | A1 | done | `Portfolio.equity`, `apply_fill` | `pytest tests/test_portfolio.py -k "equity_is_cash or fill_charges"` | 2 |
-| A2 | in progress | `Portfolio.orders_from_signal` | `pytest tests/test_portfolio.py -k "turns_signal"` | 1 |
-| A3 | todo | `Portfolio.record`, `equity_curve`, `weights_history` | `pytest tests/test_portfolio.py -k "weights_after"` | 1 |
+| A2 | done | `Portfolio.orders_from_signal` | `pytest tests/test_portfolio.py -k "turns_signal"` | 1 |
+| A3 | in progress | `Portfolio.record`, `equity_curve`, `weights_history` | `pytest tests/test_portfolio.py -k "weights_after"` | 1 |
 | B1 | todo | `ExecutionHandler.__init__`, `execute` (fill price + sizing, no costs yet) | `pytest tests/test_execution.py -k "fill_on or next_close_fills or sizing or no_fill or orders_in_one_bar"` | 6 |
 | B2 | todo | `execute` again: commission, half-spread, whole shares | `pytest tests/test_execution.py -k "commission or spread or whole_shares"` | 3 |
 | C1 | todo | `DataHandler.__init__` (validate + align) | `pytest tests/test_datahandler.py -k "rejects_bad"` | 1 |
@@ -21,7 +21,7 @@ Run from the repo root (`quant-backtester/`):  `.venv/bin/python -m pytest -q <f
 | D1 | todo | `Backtester.run` (the event loop; do this last) | `pytest tests/test_backtester.py` | 6 |
 | Gate | todo | nothing new: the full suite, incl. `tests/test_equivalence.py` | `pytest` | 101 total |
 
-**Progress: 2 of 31 red tests are green (A1 done).** Update the Status column as you go.
+**Progress: 3 of 31 red tests are green (A1, A2 done).** Update the Status column as you go.
 
 The C3 tests use `bars()` to move the current day forward, so do C2 before C3.
 
