@@ -239,7 +239,10 @@ class Portfolio:
                 [Order(timestamp=Timestamp('2020-01-02'), symbol='A', target_weight=0.5),
                  Order(timestamp=Timestamp('2020-01-02'), symbol='B', target_weight=-0.25)]
         """
-        
+        res = []
+        for symbol, weight in signal.target_weights.items():
+            res.append(Order(signal.timestamp, symbol, weight))
+        return res
         raise NotImplementedError("Task A2: Portfolio.orders_from_signal")
 
     def record(self, timestamp, closes):
@@ -267,6 +270,7 @@ class Portfolio:
             2020-01-03    1100.0
             dtype: float64
         """
+
         raise NotImplementedError("Task A3: Portfolio.record")
 
     def equity_curve(self):
