@@ -296,7 +296,9 @@ class Portfolio:
             2020-01-02  0.000000        <- A was not held that day: 0.0, not NaN
             2020-01-03  0.545455
         """
-        return pd.DataFrame.from_dict(self._weights, orient="index", dtype=float).fillna(0.0)
+        return pd.DataFrame.from_dict(
+            self._weights, orient="index", dtype=float
+        ).fillna(0.0)
 
 
 class ExecutionHandler:
@@ -322,8 +324,18 @@ class ExecutionHandler:
         """Validate `fill_on` (raise ValueError for anything but the two modes above) and store the
         settings. Also set self.field to the price column used for filling: "Close" or "Open".
         """
-        
-        raise NotImplementedError("Task B1: ExecutionHandler.__init__")
+        if fill_on == "next_close":
+            self.field = "Close"
+        elif fill_on == "next_open":
+            self.field = "Open"
+        else:
+            raise ValueError(
+                f"fill_on must be 'next_close' or 'next_open', got {fill_on!r}"
+            )
+
+        self.commission_bps = commission_bps
+        self.spread_bps = spread_bps
+        self.fractional = fractional
 
     def execute(self, orders, bar, portfolio):
         """Turn `orders` (list of Order) into fills (list of Fill) using today's `bar`.
@@ -361,7 +373,31 @@ class ExecutionHandler:
             target_weight=0.0, spread_bps=20 -> a SELL: quantity=-5.0, price=99.9   (below 100: you sell at the bid)
         fractional=False with target_weight=0.55 on 1000 cash at 100: 5.5 shares -> quantity=5.0
         """
-        raise NotImplementedError("Task B1/B2: ExecutionHandler.execute")
+        final_trade = []
+        prices_dict = {symbol: bar.price(symbol, self.field) for symbol in bar.prices}
+        timestamp = bar.timestamp
+        eq = portfolio.equity(prices_dict)
+        for order in orders:
+            symbol = order.symbol
+            target_weight = order.target_weight
+            price = bar.price(symbol, self.field)
+            wanted_shares = target_weight * eq / price
+            quantity = wanted_shares - portfolio.shares.get(symbol, 0)
+            if not self.fractional:
+                quantity = np.trunc(quantity)
+            fill_price = price * (1 + np.sign(quantity) * self.spread_bps / 20000)
+            commission = np.abs(quantity) * price * self.commission_bps / 10000
+            if quantity != 0:
+                final_trade.append(
+                    Fill(
+                        timestamp,
+                        symbol,
+                        float(quantity),
+                        float(fill_price),
+                        float(commission),
+                    )
+                )
+        return final_trade
 
 
 class Backtester:
