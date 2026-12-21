@@ -13,15 +13,15 @@ Run from the repo root (`quant-backtester/`):  `.venv/bin/python -m pytest -q <f
 | A1 | done | `Portfolio.equity`, `apply_fill` | `pytest tests/test_portfolio.py -k "equity_is_cash or fill_charges"` | 2 |
 | A2 | done | `Portfolio.orders_from_signal` | `pytest tests/test_portfolio.py -k "turns_signal"` | 1 |
 | A3 | done | `Portfolio.record`, `equity_curve`, `weights_history` | `pytest tests/test_portfolio.py -k "weights_after"` | 1 |
-| B1 | in progress | `ExecutionHandler.__init__`, `execute` (fill price + sizing, no costs yet) | `pytest tests/test_execution.py -k "fill_on or next_close_fills or sizing or no_fill or orders_in_one_bar"` | 6 |
-| B2 | todo | `execute` again: commission, half-spread, whole shares | `pytest tests/test_execution.py -k "commission or spread or whole_shares"` | 3 |
-| C1 | todo | `DataHandler.__init__` (validate + align) | `pytest tests/test_datahandler.py -k "rejects_bad"` | 1 |
+| B1 | done | `ExecutionHandler.__init__`, `execute` (fill price + sizing, no costs yet) | `pytest tests/test_execution.py -k "fill_on or next_close_fills or sizing or no_fill or orders_in_one_bar"` | 6 |
+| B2 | done | `execute` again: commission, half-spread, whole shares | `pytest tests/test_execution.py -k "commission or spread or whole_shares"` | 3 |
+| C1 | in progress | `DataHandler.__init__` (validate + align) | `pytest tests/test_datahandler.py -k "rejects_bad"` | 1 |
 | C2 | todo | `DataHandler.bars` | `pytest tests/test_datahandler.py -k "yields or multiple"` | 2 |
 | C3 | todo | `DataHandler.history` | `pytest tests/test_datahandler.py -k "history"` | 3 |
 | D1 | todo | `Backtester.run` (the event loop; do this last) | `pytest tests/test_backtester.py` | 6 |
 | Gate | todo | nothing new: the full suite, incl. `tests/test_equivalence.py` | `pytest` | 101 total |
 
-**Progress: 4 of 31 red tests are green (A1, A2, A3 done).** Update the Status column as you go.
+**Progress: 13 of 31 red tests are green (A1-A3, B1, B2 done).** Update the Status column as you go.
 
 The C3 tests use `bars()` to move the current day forward, so do C2 before C3.
 
