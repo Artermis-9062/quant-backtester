@@ -18,10 +18,10 @@ Run from the repo root (`quant-backtester/`):  `.venv/bin/python -m pytest -q <f
 | C1 | done | `DataHandler.__init__` (validate + align) | `pytest tests/test_datahandler.py -k "rejects_bad"` | 1 |
 | C2 | done | `DataHandler.bars` | `pytest tests/test_datahandler.py -k "yields or multiple"` | 2 |
 | C3 | done | `DataHandler.history` | `pytest tests/test_datahandler.py -k "history"` | 3 |
-| D1 | in progress | `Backtester.run` (the event loop; do this last) | `pytest tests/test_backtester.py` | 6 |
-| Gate | todo | nothing new: the full suite, incl. `tests/test_equivalence.py` | `pytest` | 101 total |
+| D1 | done | `Backtester.run` (the event loop; do this last) | `pytest tests/test_backtester.py` | 6 |
+| Gate | done | nothing new: the full suite, incl. `tests/test_equivalence.py` | `pytest` | 101 total |
 
-**Progress: 19 of 31 red tests are green (A1-A3, B1, B2, C1-C3 done).** Update the Status column as you go.
+**Progress: 31 of 31 red tests are green (A1-D1 and the Gate done): 101/101.** Update the Status column as you go.
 
 The C3 tests use `bars()` to move the current day forward, so do C2 before C3.
 
