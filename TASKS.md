@@ -42,7 +42,7 @@ equity (no lookahead). Passing it is the go/no-go gate from the plan: no strateg
 | Task | Status | What | Done when |
 | --- | --- | --- | --- |
 | G1 | done | Golden scenarios: `scripts/make_golden.py` writes 5 fixed scenarios to `tests/golden/` | `pytest tests/test_golden.py` (16 tests) |
-| E1 | todo | C++ readiness drill: `qb::Series` (constructor, copy, move, `std::vector`), GoogleTest, CMake | `ctest` green |
+| E1 | in progress | C++ readiness drill: `qb::Series` (constructor, copy, move, `std::vector`), GoogleTest, CMake | `ctest` green |
 | E2 | todo | `qb::Portfolio` in C++ (you write it) | its unit tests green |
 | E3 | todo | `qb::ExecutionHandler` in C++ | golden scenarios g1-g5 reproduced to 1e-9 relative |
 | E4 | todo | pybind11 bindings, benchmark, ASan/UBSan in CI | benchmark protocol in the plan; sanitizers pass |
