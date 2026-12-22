@@ -1,0 +1,7 @@
+{
+  "fill_on": "next_close",
+  "commission_bps": 10.0,
+  "spread_bps": 0.0,
+  "fractional": false,
+  "initial_cash": 100000.0
+}
