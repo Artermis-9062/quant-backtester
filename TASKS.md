@@ -38,8 +38,12 @@ equity (no lookahead). Passing it is the go/no-go gate from the plan: no strateg
   Look at it only AFTER your version passes, and compare: where did we differ, and why?
 - Commit after each task (`git commit -am "A1: Portfolio.equity and apply_fill"`).
 
-## After the gate (not scaffolded yet)
-1. **Golden scenarios:** 5+ fixed inputs plus the equity curves your engine produces, saved as files.
-   The C++ port must reproduce them to 1e-9 relative.
-2. **C++ port** (`cpp/`): `qb::Portfolio` is done; next `qb::ExecutionHandler`, then pybind11.
-3. Order book (D4).
+## After the gate: the C++ product (Track D)
+| Task | Status | What | Done when |
+| --- | --- | --- | --- |
+| G1 | done | Golden scenarios: `scripts/make_golden.py` writes 5 fixed scenarios to `tests/golden/` | `pytest tests/test_golden.py` (16 tests) |
+| E1 | todo | C++ readiness drill: `qb::Series` (constructor, copy, move, `std::vector`), GoogleTest, CMake | `ctest` green |
+| E2 | todo | `qb::Portfolio` in C++ (you write it) | its unit tests green |
+| E3 | todo | `qb::ExecutionHandler` in C++ | golden scenarios g1-g5 reproduced to 1e-9 relative |
+| E4 | todo | pybind11 bindings, benchmark, ASan/UBSan in CI | benchmark protocol in the plan; sanitizers pass |
+| E5 | todo | Order book: slow reference first, then the fast one, property tests | order-book tests in the plan |
