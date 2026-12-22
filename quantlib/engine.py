@@ -466,4 +466,22 @@ class Backtester:
                             2020-01-06    1210.0
         The position only starts earning on day 2: that is the lag rule, built into the order of the loop.
         """
-        raise NotImplementedError("Task D1: Backtester.run")
+        pending = []  # orders created yesterday, waiting to be carried out today
+        for bar in self.data.bars():
+            # Step 1: carry out yesterday's orders at today's prices.
+            fills = self.execution.execute(pending, bar, self.portfolio)
+            for fill in fills:
+                self.portfolio.apply_fill(fill)  # cash and shares change here
+                self.fills.append(fill)
+            pending = []  # they are done; never carry them out twice
+
+            # Step 2: write down today's account value (after today's trades).
+            closes = {symbol: bar.price(symbol, "Close") for symbol in bar.prices}
+            self.portfolio.record(bar.timestamp, closes)
+
+            # Step 3: ask the strategy. Its decision is only saved for tomorrow.
+            signal = self.strategy.on_bar(bar, self.data)
+            if signal is not None:
+                pending = self.portfolio.orders_from_signal(signal)
+
+        return self.portfolio.equity_curve()
