@@ -52,10 +52,10 @@ class DataHandler:
                self._i      = -1   (position of the current bar; -1 means "no bar delivered yet")
 
         Example. Input (A has 4 days; B starts one day later, so it has 3):
-            data["A"]                Open   High    Low  Close      data["B"]               Open  High   Low  Close
-            2020-01-01   99.5  101.0   98.0  100.0      2020-01-02  50.25  51.0  49.5   50.5
-            2020-01-02  100.5  102.0   99.0  101.0      2020-01-03  50.75  51.5  50.0   51.0
-            2020-01-03  101.5  103.0  100.0  102.0      2020-01-06  51.25  52.0  50.5   51.5
+            data["A"]   Open   High   Low    Close       data["B"]   Open   High  Low    Close
+            2020-01-01   99.5  101.0   98.0  100.0       2020-01-02  50.25  51.0  49.5   50.5
+            2020-01-02  100.5  102.0   99.0  101.0       2020-01-03  50.75  51.5  50.0   51.0
+            2020-01-03  101.5  103.0  100.0  102.0       2020-01-06  51.25  52.0  50.5   51.5
             2020-01-06  102.5  104.0  101.0  103.0
         After DataHandler({"A": A, "B": B}):
             self.symbols == ["A", "B"]
@@ -65,7 +65,20 @@ class DataHandler:
         A frame with a negative Close, or a High below the Low, makes check_prices report a problem,
         so DataHandler raises ValueError.
         """
-        raise NotImplementedError("Task C1: DataHandler.__init__")
+        self.symbols = list(data.keys())
+        common = data[self.symbols[0]].index
+        for symbol, df in data.items():
+            checked = df if "Volume" in df.columns else df.assign(Volume=1.0)
+            problems = check_prices(checked)
+            if len(problems) != 0:
+                raise ValueError(f"{symbol}: {problems}")
+            common = common.intersection(df.index)
+
+        self._data = {}
+        self.index = common
+        for symbol in self.symbols:
+            self._data[symbol] = data[symbol].loc[common, OHLC].copy()
+        self._i = -1
 
     def bars(self):
         """A generator: yield one `Bar` per common date, in date order.
