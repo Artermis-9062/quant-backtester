@@ -96,7 +96,12 @@ class DataHandler:
                         'B': {'Open': 50.25, 'High': 51.0, 'Low': 49.5, 'Close': 50.5}})
         and self._i is 0 while the first bar is current, 1 during the second, 2 during the third.
         """
-        raise NotImplementedError("Task C2: DataHandler.bars")
+
+        for _i in range(len(self.index)):
+            date = self.index[_i]
+            self._i = _i
+            prices = {s: self._data[s].loc[date].to_dict() for s in self.symbols}
+            yield Bar(date, prices)
 
     def history(self, symbol):
         """The symbol's OHLC rows from the first date up to and INCLUDING the current bar.
@@ -109,13 +114,16 @@ class DataHandler:
           engine's data. Test: edit the result, then ask again; the data must be unchanged.
 
         Example (same A as in __init__), when the second bar is current (self._i == 1):
-            dh.history("A")      Open   High    Low  Close
-            2020-01-02  100.5  102.0   99.0  101.0
-            2020-01-03  101.5  103.0  100.0  102.0
+            dh.history("A")      Open   High    Low    Close
+            2020-01-02           100.5  102.0   99.0   101.0
+            2020-01-03           101.5  103.0   100.0  102.0
         The 2020-01-06 row is NOT in it: that day has not happened yet. dh.history("B") has the same
         two dates. Before the first bar (self._i == -1) it raises RuntimeError.
         """
-        raise NotImplementedError("Task C3: DataHandler.history")
+        if self._i < 0:
+            raise RuntimeError("history() called before the first bar")
+
+        return (self._data[symbol].iloc[: self._i + 1]).copy()
 
 
 class Strategy:
